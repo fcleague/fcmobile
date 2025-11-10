@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FC Mobile Marketing Championship</title>
+    <style>
+        :root {
+            --bg-color: #1a1a1a;
+            --primary-color: #242424;
+            --secondary-color: #333333;
+            --text-color: #e0e0e0;
+            --text-muted: #888;
+            --accent-color: #FF6600; /* Màu cam chủ đạo */
+            --accent-color-darker: #E65C00;
+            --win-color: #4CAF50;
+            --draw-color: #ffc107;
+            --loss-color: #f44336;
+            --delete-color: #B00020;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        h1, h2, h3 {
+            margin: 0;
+            color: var(--accent-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 10px;
+        }
+        h1 { text-align: center; font-size: 2.2rem; margin-bottom: 20px; border-bottom: none; }
+        .grid-container { display: grid; grid-template-columns: 1fr; gap: 20px; }
+        .card {
+            background-color: var(--primary-color);
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+            border-top: 3px solid var(--accent-color);
+        }
+        
+        .league-content {
+            display: none;
+        }
+        
+        /* Player List & Management */
+        .player-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; }
+        .player-card {
+            display: flex;
+            align-items: center;
+            background-color: var(--secondary-color);
+            padding: 10px;
+            border-radius: 8px;
+            position: relative;
+        }
+        .player-logo {
+            width: 40px;
+            height: 40px;
+            object-fit: contain;
+            margin-right: 15px;
+            background-color: white;
+            border-radius: 50%;
+            padding: 2px;
+            flex-shrink: 0;
+        }
+        .player-info { overflow: hidden; }
+        .player-info h4 { margin: 0; font-size: 1rem; color: var(--text-color); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .player-info p { margin: 0; font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .delete-player-btn {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            background: var(--delete-color);
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0.3;
+            transition: opacity 0.2s;
+        }
+        .player-card:hover .delete-player-btn { opacity: 1; }
+        
+        #add-player-form {
+            display: grid;
+            grid-template-columns: 1fr 1fr 2fr auto;
+            gap: 10px;
+            margin-top: 15px;
+            align-items: flex-end;
+        }
+        .form-input {
+            width: 100%;
+            padding: 8px;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--secondary-color);
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        .form-group { display: flex; flex-direction: column; }
+        .form-group label { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 3px; }
+
+        /* Schedule & Tables */
+        table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid var(--secondary-color); }
+        thead th { background-color: var(--secondary-color); color: var(--accent-color); font-size: 0.9rem; text-transform: uppercase; }
+        tr:hover { background-color: #2c2c2c; }
+        
+        .match-row {
+            display: grid;
+            grid-template-columns: 2.5fr 1fr 1fr 1fr 2.5fr;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--secondary-color);
+        }
+        .match-row span { text-align: center; font-size: 1.2rem; color: var(--accent-color); }
+        .team-name { display: flex; align-items: center; font-size: 1rem; }
+        .team-name.home { justify-content: flex-end; text-align: right; padding-right: 10px; }
+        .team-name.away { justify-content: flex-start; text-align: left; padding-left: 10px; }
+        .team-logo { width: 25px; height: 25px; object-fit: contain; }
+        .home .team-logo { margin-left: 10px; }
+        .away .team-logo { margin-right: 10px; }
+        .score-input {
+            width: 50px;
+            padding: 8px;
+            text-align: center;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            border: 1px solid var(--secondary-color);
+            border-radius: 4px;
+            font-size: 1.1rem;
+            -moz-appearance: textfield;
+        }
+        .score-input::-webkit-outer-spin-button,
+        .score-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+        
+        /* Chia ngày (mới) */
+        .day-header {
+            color: var(--text-muted); 
+            border: none; 
+            font-size: 1.1rem; 
+            margin-top: 15px; 
+            text-align: center;
+            font-weight: bold;
+            border-top: 1px dashed var(--secondary-color);
+            padding-top: 15px;
+        }
+        .day-header:first-of-type {
+             border-top: none;
+             margin-top: 5px;
+        }
+
+        #playoff-container h3 {
+            border: none;
+            color: var(--win-color);
+            text-align: center;
+            font-size: 1.1rem;
+            margin-top: 5px;
+            margin-bottom: 10px;
+            font-weight: normal;
+            text-transform: uppercase;
+        }
+        #playoff-container h3.final { font-size: 1.3rem; font-weight: bold; color: var(--accent-color); }
+        .team-name.tbd { color: var(--text-muted); font-style: italic; }
+        
+        .pos { width: 40px; text-align: center; }
+        .team { min-width: 120px; }
+        .stat { width: 50px; text-align: center; }
+        .points { width: 60px; text-align: center; font-weight: bold; font-size: 1.1rem; color: var(--accent-color); }
+        
+        .h2h-table td, .h2h-table th { text-align: center; padding: 8px; min-width: 80px; }
+        .h2h-table .header-name { font-size: 0.8rem; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+        .h2h-table .row-name { font-weight: bold; font-size: 0.9rem; text-align: left; }
+        .h2h-table .diag { background-color: var(--secondary-color); }
+        .h2h-result { font-size: 0.9rem; }
+        .h2h-result .w { color: var(--win-color); }
+        .h2h-result .d { color: var(--draw-color); }
+        .h2h-result .l { color: var(--loss-color); }
+        
+        .btn {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: bold;
+            background-color: var(--accent-color);
+            color: white;
+            transition: background-color 0.2s;
+        }
+        .btn:hover { background-color: var(--accent-color-darker); }
+        .btn-reset-all { background-color: var(--loss-color); }
+        .btn-reset-all:hover { background-color: #c33; }
+        
+        #hall-of-fame-list { list-style: none; padding: 0; }
+        .hof-item {
+            display: flex;
+            align-items: center;
+            background-color: var(--secondary-color);
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 5px;
+        }
+        .hof-item .trophy { font-size: 1.5rem; margin-right: 10px; color: var(--draw-color); }
+        .hof-item img {
+            width: 30px;
+            height: 30px;
+            object-fit: contain;
+            margin-left: auto;
+            margin-right: 10px;
+            background-color: white;
+            border-radius: 50%;
+            padding: 2px;
+        }
+        .hof-info { display: flex; flex-direction: column; }
+        .hof-info strong { font-size: 1.1rem; }
+        .hof-info span { font-size: 0.9rem; color: var(--text-muted); }
+        
+        @media (min-width: 1024px) {
+            .grid-container.main-layout { grid-template-columns: 2fr 1.5fr; }
+            .grid-container.stats-layout { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 768px) {
+            .player-list { grid-template-columns: 1fr; }
+            .match-row { grid-template-columns: 2fr 1fr 1fr 1fr 2fr; font-size: 0.9rem; }
+            .team-name { font-size: 0.9rem; }
+            #add-player-form { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="full-width">🏆 FC Mobile Marketing Championship 🏆</h1>
+
+        <div class="card full-width">
+            <h2>Quản Lý HLV</h2>
+            <div id="player-list-container" class="player-list"></div>
+            
+            <h3 style="margin-top: 20px;">Thêm HLV Mới</h3>
+            <form id="add-player-form">
+                <div class="form-group">
+                    <label for="player-name">Tên HLV</label>
+                    <input type="text" id="player-name" class="form-input" placeholder="Tên HLV" required>
+                </div>
+                <div class="form-group">
+                    <label for="team-name">Tên Đội Bóng</label>
+                    <input type="text" id="team-name" class="form-input" placeholder="Tên Đội" required>
+                </div>
+                <div class="form-group">
+                    <label for="logo-url">Link Logo</label>
+                    <input type="text" id="logo-url" class="form-input" placeholder="https://link-toi-logo.png" required>
+                </div>
+                <button type="submit" class="btn" style="padding: 8px 15px;">Thêm HLV</button>
+            </form>
+            
+            <div id="setup-controls" style="margin-top: 20px; text-align: center; border-top: 1px solid var(--secondary-color); padding-top: 20px;">
+                <button id="start-league-btn" class="btn" style="background-color: var(--win-color); padding: 15px 30px; font-size: 1.2rem;">
+                    Bắt đầu Giải đấu (Tạo Lịch Tuần 1)
+                </button>
+                <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 10px;">
+                    Thêm/Xóa HLV trước khi bắt đầu. Lịch thi đấu sẽ được tạo dựa trên danh sách HLV hiện tại.
+                </p>
+            </div>
+        </div>
+
+        <div class="grid-container main-layout league-content">
+            <div class="card">
+                <h2>Lịch Thi Đấu (Tuần: <span id="current-week">1</span>)</h2>
+                
+                <hr>
+                <h3>Giai Đoạn 1: Vòng Bảng</h3>
+                <div id="schedule-container">
+                    </div>
+                
+                <hr style="margin: 20px 0;">
+                
+                <h3>Giai Đoạn 2: Vòng Playoff</h3>
+                <div id="playoff-container">
+                    </div>
+                
+                <hr style="margin: 20px 0;">
+                
+                <div class="controls" style="justify-content: center;">
+                    <button id="next-week-btn" class="btn">Chốt Tuần & Sang Tuần Mới</button>
+                </div>
+            </div>
+            
+            <div class="card">
+                <h2>Bảng Xếp Hạng Vòng Bảng (Tuần <span id="current-week-bxh">1</span>)</h2>
+                <div style="overflow-x: auto;">
+                    <table id="standings-table">
+                        <thead>
+                            <tr>
+                                <th class="pos">#</th>
+                                <th class="team">Đội</th>
+                                <th class="stat">ST</th>
+                                <th class="stat">T</th>
+                                <th class="stat">H</th>
+                                <th class="stat">B</th>
+                                <th class="stat">BT</th>
+                                <th class="stat">BB</th>
+                                <th class="stat">HS</th>
+                                <th class="points">Điểm</th>
+                            </tr>
+                        </thead>
+                        <tbody id="standings-body"></tbody>
+                    </table>
+                </div>
+                <p style="font-size: 0.9rem; color: var(--text-muted); margin-top: 10px;">*Top 4 HLV sẽ vào Vòng Playoff.</p>
+            </div>
+        </div>
+
+        <div class="card full-width league-content">
+            <h2>Thống Kê Lịch Sử</h2>
+            <div class="grid-container stats-layout">
+                <div>
+                    <h3>Lịch Sử Đối Đầu (All-Time)</h3>
+                    <div style="overflow-x: auto;">
+                        <table class="h2h-table" id="h2h-table"></table>
+                    </div>
+                </div>
+                <div>
+                    <h3>Đại Sảnh Danh Vọng</h3>
+                    <ul id="hall-of-fame-list"></ul>
+                    <h4 style="color: var(--text-muted); border: none; margin-top: 15px;">Thêm Nhà Vô Địch Tuần Này</h4>
+                    <select id="champion-select" style="padding: 5px; background-color: var(--secondary-color); color: var(--text-color); border: 1px solid var(--text-muted); border-radius: 4px;"></select>
+                    <button id="add-champion-btn" class="btn" style="padding: 6px 12px; font-size: 0.9rem; margin-left: 5px;">Thêm</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="card full-width league-content">
+            <h3>Quản Lý Dữ Liệu</h3>
+            <button id="reset-all-btn" class="btn btn-reset-all">RESET TOÀN BỘ GIẢI ĐẤU</button>
+            <p style="color: var(--text-muted); font-size: 0.9rem;">
+                Cảnh báo: Hành động này sẽ xóa tất cả lịch sử, HLV, và mọi thứ. Trang web sẽ quay về trạng thái "Cài đặt".
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. QUẢN LÝ DỮ LIỆU ---
+        let leagueData;
+
+        // *** THAY ĐỔI: ĐIỀN SẴN 7 HLV ***
+        const defaultData = {
+            status: 'setup',
+            currentWeek: 1,
+            players: [
+                { id: 'p_duc_1', name: 'Hữu Đức', team: 'Manchester City', logo: 'https://upload.wikimedia.org/wikipedia/vi/thumb/1/1d/Manchester_City_FC_logo.svg/1200px-Manchester_City_FC_logo.svg.png', active: true },
+                { id: 'p_loc_2', name: 'Hữu Lộc', team: 'Borussia Dortmund', logo: 'https://upload.wikimedia.org/wikipedia/commons/thumb/6/67/Borussia_Dortmund_logo.svg/500px-Borussia_Dortmund_logo.svg.png', active: true },
+                { id: 'p_minh_3', name: 'Minh', team: 'Arsenal', logo: 'https://upload.wikimedia.org/wikipedia/vi/thumb/5/53/Arsenal_FC.svg/1747px-Arsenal_FC.svg.png', active: true },
+                { id: 'p_phong_4', name: 'Hoài Phong', team: 'PSG', logo: 'https://upload.wikimedia.org/wikipedia/vi/a/a7/Paris_Saint-Germain_F.C..svg', active: true },
+                { id: 'p_kinh_5', name: 'Đăng Kính', team: 'Wolves Hampton', logo: 'https://upload.wikimedia.org/wikipedia/sco/thumb/f/fc/Wolverhampton_Wanderers.svg/1200px-Wolverhampton_Wanderers.svg.png', active: true },
+                { id: 'p_phuc_6', name: 'Hoàng Phúc', team: 'Manchester United', logo: 'https://upload.wikimedia.org/wikipedia/en/thumb/7/7a/Manchester_United_FC_crest.svg/1184px-Manchester_United_FC_crest.svg.png', active: true },
+                { id: 'p_quyen_7', name: 'Tấn Quyên', team: 'RB Leipzig', logo: 'https://upload.wikimedia.org/wikipedia/vi/4/49/RB_Leipzig_2014_logo.svg.png', active: true }
+            ], 
+            allMatches: [],
+            champions: [],
+            scheduleCache: {}
+        };
+
+        function loadData() {
+            const_data = localStorage.getItem('fcMobileMarketingLeague_v6'); // Đổi tên key
+            leagueData = const_data ? JSON.parse(const_data) : JSON.parse(JSON.stringify(defaultData));
+            
+            if (!leagueData.players) leagueData.players = [];
+            if (!leagueData.scheduleCache) leagueData.scheduleCache = {};
+            leagueData.players.forEach(p => {
+                if (p.active === undefined) p.active = true;
+            });
+            
+            if (!leagueData.status) {
+                if (leagueData.currentWeek > 1 || leagueData.allMatches.length > 0 || leagueData.players.length > 0) {
+                    leagueData.status = 'running';
+                } else {
+                    leagueData.status = 'setup';
+                }
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('fcMobileMarketingLeague_v6', JSON.stringify(leagueData));
+        }
+
+        function getPlayer(id) {
+            if (!id) return null;
+            return leagueData.players.find(p => p.id === id);
+        }
+        
+        function getActivePlayers() {
+             return leagueData.players.filter(p => p.active);
+        }
+
+        // --- 2. HÀM QUẢN LÝ HLV ---
+        function addPlayer(name, team, logo) {
+            const newPlayer = {
+                id: 'p_' + Date.now().toString(36) + Math.random().toString(36).substr(2),
+                name: name,
+                team: team,
+                logo: logo,
+                active: true
+            };
+            leagueData.players.push(newPlayer);
+            saveData();
+            updateUI();
+        }
+
+        function deletePlayer(id) {
+            if (!confirm(`Bạn có chắc muốn "ẨN" HLV này?\n\nLƯU Ý: HLV này sẽ bị ẩn khỏi giải đấu tuần này và các tuần sau. Lịch sử thi đấu (H2H, Vô địch) của họ VẪN SẼ ĐƯỢC GIỮ NGUYÊN.`)) {
+                return;
+            }
+            const player = getPlayer(id);
+            if(player) {
+                player.active = false;
+            }
+            saveData();
+            updateUI();
+        }
+        
+        // --- 3. HÀM TẠO LỊCH ĐẤU ---
+        function getWeeklySchedule(week) {
+            if (leagueData.scheduleCache[week]) {
+                return leagueData.scheduleCache[week];
+            }
+            const activePlayers = getActivePlayers();
+            let matches = [];
+            if (activePlayers.length < 2) return [];
+
+            let playersSchedule = activePlayers.map(p => p.id);
+            if (playersSchedule.length % 2 !== 0) {
+                playersSchedule.push(null);
+            }
+            const numRounds = playersSchedule.length - 1;
+            const halfSize = playersSchedule.length / 2;
+
+            for (let round = 0; round < numRounds; round++) {
+                let roundMatches = [];
+                for (let i = 0; i < halfSize; i++) {
+                    const home = playersSchedule[i];
+                    const away = playersSchedule[playersSchedule.length - 1 - i];
+                    if (home && away) {
+                        if (Math.random() > 0.5) {
+                            roundMatches.push({ homeId: home, awayId: away });
+                        } else {
+                            roundMatches.push({ homeId: away, awayId: home });
+                        }
+                    }
+                }
+                matches.push(...roundMatches);
+                const first = playersSchedule.shift();
+                const last = playersSchedule.pop();
+                playersSchedule.unshift(first, last);
+            }
+            
+            for (let i = matches.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [matches[i], matches[j]] = [matches[j], matches[i]];
+            }
+
+            leagueData.scheduleCache[week] = matches;
+            saveData();
+            return matches;
+        }
+
+        // --- 4. CÁC HÀM RENDER ---
+        function renderPlayerList() {
+            const container = document.getElementById('player-list-container');
+            container.innerHTML = '';
+            const activePlayers = getActivePlayers();
+            
+            if (activePlayers.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted);">Chưa có HLV nào. Hãy thêm ở bên dưới.</p>';
+            }
+            activePlayers.forEach(player => {
+                container.innerHTML += `
+                    <div class="player-card">
+                        <img src="${player.logo}" alt="${player.team}" class="player-logo" onerror="this.style.display='none'">
+                        <div class="player-info">
+                            <h4>${player.name}</h4>
+                            <p>${player.team}</p>
+                        </div>
+                        ${leagueData.status === 'setup' ? `<button class="delete-player-btn" data-id="${player.id}">×</button>` : ''}
+                    </div>
+                `;
+            });
+            
+            const championSelect = document.getElementById('champion-select');
+            championSelect.innerHTML = activePlayers
+                .map(p => `<option value="${p.id}">${p.name} (${p.team})</option>`)
+                .join('');
+                
+            document.querySelectorAll('.delete-player-btn').forEach(btn => {
+                btn.addEventListener('click', (e) => {
+                    deletePlayer(e.target.dataset.id);
+                });
+            });
+        }
+
+        // *** THAY ĐỔI: Chia lịch theo 3 ngày, 7 trận/ngày ***
+        function renderSchedule() {
+            const container = document.getElementById('schedule-container');
+            container.innerHTML = '';
+            document.getElementById('current-week').innerText = leagueData.currentWeek;
+            document.getElementById('current-week-bxh').innerText = leagueData.currentWeek;
+            
+            const weeklySchedule = getWeeklySchedule(leagueData.currentWeek);
+            const numPlayers = getActivePlayers().length;
+            
+            if (weeklySchedule.length === 0) {
+                container.innerHTML = '<p style="color: var(--text-muted); text-align: center;">Không đủ HLV để tạo lịch.</p>';
+                return;
+            }
+
+            // Chia 3 ngày (Thứ 2, 3, 4)
+            // Logic chia ngày: (tổng số trận / 3)
+            const matchesPerDay = Math.ceil(weeklySchedule.length / 3);
+            let currentDay = 1;
+            const dayNames = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư'];
+            
+            container.innerHTML += `<h3 class="day-header">${dayNames[0]}</h3>`;
+
+            weeklySchedule.forEach((match, index) => {
+                // Tự động ngắt ngày
+                if (index > 0 && index % matchesPerDay === 0 && currentDay < 3) {
+                    currentDay++;
+                    container.innerHTML += `<h3 class="day-header">${dayNames[currentDay-1]}</h3>`;
+                }
+
+                const home = getPlayer(match.homeId);
+                const away = getPlayer(match.awayId);
+                if (!home || !away) return;
+                
+                const savedMatch = leagueData.allMatches.find(m => 
+                    m.week === leagueData.currentWeek && m.type === 'group' &&
+                    m.homeId === match.homeId && m.awayId === match.awayId
+                );
+                
+                const homeScore = (savedMatch && savedMatch.homeScore !== undefined) ? savedMatch.homeScore : '';
+                const awayScore = (savedMatch && savedMatch.awayScore !== undefined) ? savedMatch.awayScore : '';
+
+                container.innerHTML += `
+                    <div class="match-row" data-home-id="${match.homeId}" data-away-id="${match.awayId}">
+                        <div class="team-name home">
+                            ${home.name} <img src="${home.logo}" class="team-logo">
+                        </div>
+                        <input type="number" class="score-input home-score" value="${homeScore}" min="0">
+                        <span>-</span>
+                        <input type="number" class="score-input away-score" value="${awayScore}" min="0">
+                        <div class="team-name away">
+                            <img src="${away.logo}" class="team-logo"> ${away.name}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            document.querySelectorAll('#schedule-container .match-row').forEach(row => {
+                const homeId = row.dataset.homeId;
+                const awayId = row.dataset.awayId;
+                const homeInput = row.querySelector('.home-score');
+                const awayInput = row.querySelector('.away-score');
+                function update() { updateScore(homeId, awayId, homeInput.value, awayInput.value); }
+                homeInput.addEventListener('change', update);
+                awayInput.addEventListener('change', update);
+            });
+        }
+        
+        // *** THAY ĐỔI: Chia Playoff theo 2 ngày (Thứ 5, 6) ***
+        function renderPlayoffs() {
+            const container = document.getElementById('playoff-container');
+            const standings = calculateStandings(leagueData.currentWeek);
+            
+            const R1_id = standings[0] ? standings[0].id : null;
+            const R2_id = standings[1] ? standings[1].id : null;
+            const R3_id = standings[2] ? standings[2].id : null;
+            const R4_id = standings[3] ? standings[3].id : null;
+            
+            const sf1_res = getPlayoffResult('sf1', R1_id, R4_id);
+            const sf2_res = getPlayoffResult('sf2', R2_id, R3_id);
+            const third_res = getPlayoffResult('third', sf1_res.loser, sf2_res.loser);
+            const final_res = getPlayoffResult('final', sf1_res.winner, sf2_res.winner);
+
+            container.innerHTML = `
+                <h3 class="day-header" style="border-top: 1px dashed var(--secondary-color);">Thứ Năm: Bán Kết</h3>
+                <div class="match-row playoff-match" data-match-id="sf1">
+                    ${renderPlayoffTeamBlock(R1_id, 'Hạng 1', 'home')}
+                    <input type="number" class="score-input home-score" value="${sf1_res.scores.hs !== undefined ? sf1_res.scores.hs : ''}" min="0">
+                    <span>-</span>
+                    <input type="number" class="score-input away-score" value="${sf1_res.scores.as !== undefined ? sf1_res.scores.as : ''}" min="0">
+                    ${renderPlayoffTeamBlock(R4_id, 'Hạng 4', 'away')}
+                </div>
+                <h3>Bán Kết 1 (Hạng 1 vs Hạng 4)</h3>
+
+                <div class="match-row playoff-match" data-match-id="sf2">
+                    ${renderPlayoffTeamBlock(R2_id, 'Hạng 2', 'home')}
+                    <input type="number" class="score-input home-score" value="${sf2_res.scores.hs !== undefined ? sf2_res.scores.hs : ''}" min="0">
+                    <span>-</span>
+                    <input type="number" class="score-input away-score" value="${sf2_res.scores.as !== undefined ? sf2_res.scores.as : ''}" min="0">
+                    ${renderPlayoffTeamBlock(R3_id, 'Hạng 3', 'away')}
+                </div>
+                <h3>Bán Kết 2 (Hạng 2 vs Hạng 3)</h3>
+                
+                <h3 class="day-header" style="border-top: 1px dashed var(--secondary-color);">Thứ Sáu: Chung Kết & Hạng 3</h3>
+                <div class="match-row playoff-match" data-match-id="third">
+                    ${renderPlayoffTeamBlock(sf1_res.loser, 'Thua BK1', 'home')}
+                    <input type="number" class="score-input home-score" value="${third_res.scores.hs !== undefined ? third_res.scores.hs : ''}" min="0">
+                    <span>-</span>
+                    <input type="number" class="score-input away-score" value="${third_res.scores.as !== undefined ? third_res.scores.as : ''}" min="0">
+                    ${renderPlayoffTeamBlock(sf2_res.loser, 'Thua BK2', 'away')}
+                </div>
+                <h3>Tranh Hạng 3</h3>
+
+                <div class="match-row playoff-match" data-match-id="final">
+                    ${renderPlayoffTeamBlock(sf1_res.winner, 'Thắng BK1', 'home')}
+                    <input type="number" class="score-input home-score" value="${final_res.scores.hs !== undefined ? final_res.scores.hs : ''}" min="0">
+                    <span>-</span>
+                    <input type="number" class="score-input away-score" value="${final_res.scores.as !== undefined ? final_res.scores.as : ''}" min="0">
+                    ${renderPlayoffTeamBlock(sf2_res.winner, 'Thắng BK2', 'away')}
+                </div>
+                <h3 class="final">CHUNG KẾT</h3>
+            `;
+
+            document.querySelectorAll('#playoff-container .match-row').forEach(row => {
+                const matchId = row.dataset.matchId;
+                const homeInput = row.querySelector('.home-score');
+                const awayInput = row.querySelector('.away-score');
+                function update() { updatePlayoffScore(matchId, homeInput.value, awayInput.value); }
+                homeInput.addEventListener('change', update);
+                awayInput.addEventListener('change', update);
+            });
+        }
+        
+        function renderStandings() {
+            const stats = calculateStandings(leagueData.currentWeek);
+            const body = document.getElementById('standings-body');
+            body.innerHTML = '';
+            if (stats.length === 0) {
+                 body.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Chưa có HLV nào</td></tr>';
+                return;
+            }
+            if (stats.every(s => s.P === 0)) {
+                body.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--text-muted);">Chưa có trận đấu nào</td></tr>';
+                return;
+            }
+            stats.forEach((team, index) => {
+                const player = getPlayer(team.id); 
+                if (player && player.active) {
+                    body.innerHTML += `
+                        <tr>
+                            <td class="pos">${index + 1}</td>
+                            <td class="team">${player.name}</td>
+                            <td class="stat">${team.P}</td>
+                            <td class="stat">${team.W}</td>
+                            <td class="stat">${team.D}</td>
+                            <td class="stat">${team.L}</td>
+                            <td class="stat">${team.GF}</td>
+                            <td class="stat">${team.GA}</td>
+                            <td class="stat">${team.GD}</td>
+                            <td class="points">${team.Pts}</td>
+                        </tr>
+                    `;
+                }
+            });
+        }
+        
+        function renderH2H() {
+            const table = document.getElementById('h2h-table');
+            const allPlayerIdsInHistory = new Set(leagueData.players.map(p => p.id));
+            leagueData.allMatches.forEach(m => {
+                if (m.homeId) allPlayerIdsInHistory.add(m.homeId);
+                if (m.awayId) allPlayerIdsInHistory.add(m.awayId);
+            });
+            leagueData.champions.forEach(c => allPlayerIdsInHistory.add(c.playerId));
+            const playerList = Array.from(allPlayerIdsInHistory).map(id => getPlayer(id)).filter(Boolean);
+            
+            table.innerHTML = '';
+            let header = '<tr><th class="diag">HLV</th>';
+            playerList.forEach(p => { header += `<th><div class="header-name">${p.name}</div></th>`; });
+            header += '</tr>';
+            table.innerHTML += header;
+            
+            playerList.forEach(p1 => {
+                let row = `<tr><td class="row-name">${p1.name}</td>`;
+                playerList.forEach(p2 => {
+                    if (p1.id === p2.id) {
+                        row += '<td class="diag"></td>';
+                    } else {
+                        const h2h = calculateH2H(p1.id, p2.id);
+                        row += `<td><span class="h2h-result"><span class="w">${h2h.p1_wins}</span> - <span class="d">${h2h.draws}</span> - <span class="l">${h2h.p2_wins}</span></span></td>`;
+                    }
+                });
+                row += '</tr>';
+                table.innerHTML += row;
+            });
+        }
+        
+        function renderHallOfFame() {
+            const list = document.getElementById('hall-of-fame-list');
+            list.innerHTML = '';
+            if (leagueData.champions.length === 0) {
+                list.innerHTML = '<li style="color: var(--text-muted);">Chưa có nhà vô địch nào...</li>';
+                return;
+            }
+            leagueData.champions.slice().reverse().forEach(c => {
+                const player = getPlayer(c.playerId);
+                if (player) {
+                    list.innerHTML += `
+                        <li class="hof-item">
+                            <span class="trophy">🏆</span>
+                            <div class="hof-info">
+                                <strong>Tuần ${c.week}: ${player.name}</strong>
+                                <span>${player.team}</span>
+                            </div>
+                            <img src="${player.logo}" alt="${player.team}">
+                        </li>
+                    `;
+                } else {
+                     list.innerHTML += `
+                        <li class="hof-item">
+                            <span class="trophy">🏆</span>
+                            <div class="hof-info">
+                                <strong>Tuần ${c.week}: (HLV đã bị xóa)</strong>
+                                <span style="font-size: 0.7rem;">ID: ${c.playerId}</span>
+                            </div>
+                        </li>
+                    `;
+                }
+            });
+        }
+        
+        function renderPlayoffTeamBlock(playerId, defaultText = 'TBD', cssClass = '') {
+            const player = getPlayer(playerId);
+            if (player) {
+                return `<div class="team-name ${cssClass}">${cssClass === 'away' ? `<img src="${player.logo}" class="team-logo">` : ''} ${player.name} ${cssClass === 'home' ? `<img src="${player.logo}" class="team-logo">` : ''}</div>`;
+            }
+            return `<div class="team-name ${cssClass} tbd">${defaultText}</div>`;
+        }
+        function getPlayoffResult(matchId, defaultHomeId, defaultAwayId) {
+            let match = leagueData.allMatches.find(m => m.week === leagueData.currentWeek && m.type === 'playoff' && m.match === matchId);
+            const homeId = match ? (match.homeId || defaultHomeId) : defaultHomeId;
+            const awayId = match ? (match.awayId || defaultAwayId) : defaultAwayId;
+            if (match && match.homeScore !== undefined && match.homeScore !== null && match.awayScore !== undefined && match.awayScore !== null) {
+                const hs = match.homeScore; const as = match.awayScore;
+                if (hs > as) return { winner: homeId, loser: awayId, scores: { hs, as } };
+                if (as > hs) return { winner: awayId, loser: homeId, scores: { hs, as } };
+            }
+            const scores = match ? { hs: match.homeScore, as: match.awayScore } : { hs: undefined, as: undefined };
+            return { winner: null, loser: null, scores };
+        }
+        function findOrCreatePlayoffMatch(matchId) {
+            let match = leagueData.allMatches.find(m => m.week === leagueData.currentWeek && m.type === 'playoff' && m.match === matchId);
+            if (!match) {
+                match = { week: leagueData.currentWeek, type: 'playoff', match: matchId, homeId: null, awayId: null, homeScore: undefined, awayScore: undefined };
+                leagueData.allMatches.push(match);
+            }
+            return match;
+        }
+
+        // --- 5. CÁC HÀM TÍNH TOÁN ---
+        function calculateStandings(week) {
+            let stats = {};
+            getActivePlayers().forEach(p => {
+                stats[p.id] = { id: p.id, P: 0, W: 0, D: 0, L: 0, GF: 0, GA: 0, GD: 0, Pts: 0 };
+            });
+            const weekMatches = leagueData.allMatches.filter(m => m.week === week && m.type === 'group');
+            
+            weekMatches.forEach(match => {
+                const homeId = match.homeId; const awayId = match.awayId;
+                const hs = match.homeScore; const as = match.awayScore;
+                if (hs === undefined || as === undefined || hs === null || as === null) return;
+                
+                if (stats[homeId]) { stats[homeId].P++; stats[homeId].GF += hs; stats[homeId].GA += as; }
+                if (stats[awayId]) { stats[awayId].P++; stats[awayId].GF += as; stats[awayId].GA += hs; }
+                if (stats[homeId] && stats[awayId]) {
+                    if (hs > as) { stats[homeId].W++; stats[homeId].Pts += 3; stats[awayId].L++; }
+                    else if (hs < as) { stats[awayId].W++; stats[awayId].Pts += 3; stats[homeId].L++; }
+                    else { stats[homeId].D++; stats[homeId].Pts++; stats[awayId].D++; }
+                }
+            });
+            let standingsArray = Object.values(stats);
+            standingsArray.forEach(team => { team.GD = team.GF - team.GA; });
+            standingsArray.sort((a, b) => {
+                if (a.Pts !== b.Pts) return b.Pts - a.Pts;
+                if (a.GD !== b.GD) return b.GD - a.GD;
+                if (a.GF !== b.GF) return b.GF - a.GF;
+                return 0;
+            });
+            return standingsArray;
+        }
+
+        function calculateH2H(p1_id, p2_id) {
+            let p1_wins = 0, p2_wins = 0, draws = 0;
+            const relevantMatches = leagueData.allMatches.filter(m =>
+                (m.homeId === p1_id && m.awayId === p2_id) || (m.homeId === p2_id && m.awayId === p1_id)
+            );
+            relevantMatches.forEach(match => {
+                const hs = match.homeScore; const as = match.awayScore;
+                if (hs === undefined || as === undefined || hs === null || as === null) return;
+                if (match.homeId === p1_id) {
+                    if (hs > as) p1_wins++; else if (hs < as) p2_wins++; else draws++;
+                } else {
+                    if (as > hs) p1_wins++; else if (as < hs) p2_wins++; else draws++;
+                }
+            });
+            return { p1_wins, p2_wins, draws };
+        }
+        
+        // --- 6. XỬ LÝ SỰ KIỆN (Events) ---
+        function addEventListeners() {
+            document.getElementById('add-player-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = document.getElementById('player-name').value;
+                const team = document.getElementById('team-name').value;
+                const logo = document.getElementById('logo-url').value;
+                if (name && team && logo) {
+                    addPlayer(name, team, logo);
+                    document.getElementById('player-name').value = '';
+                    document.getElementById('team-name').value = '';
+                    document.getElementById('logo-url').value = '';
+                } else {
+                    alert('Vui lòng điền đầy đủ thông tin.');
+                }
+            });
+
+            document.getElementById('start-league-btn').addEventListener('click', () => {
+                if (getActivePlayers().length < 2) {
+                    alert('Cần ít nhất 2 HLV để bắt đầu giải đấu!');
+                    return;
+                }
+                if (confirm(`Bạn có chắc muốn bắt đầu Tuần 1 với ${getActivePlayers().length} HLV hiện tại? \nSau khi bắt đầu, bạn không thể thêm/xóa HLV khỏi Tuần 1.`)) {
+                    leagueData.status = 'running';
+                    leagueData.currentWeek = 1;
+                    getWeeklySchedule(1);
+                    saveData();
+                    updateUI();
+                }
+            });
+
+            document.getElementById('next-week-btn').addEventListener('click', () => {
+                if (confirm(`Bạn có chắc muốn chốt tuần ${leagueData.currentWeek} và bắt đầu tuần ${leagueData.currentWeek + 1}?\nViệc này sẽ RESET lịch thi đấu và BXH cho tuần mới.`)) {
+                    leagueData.currentWeek++;
+                    // *** MỚI: Cho phép chỉnh sửa HLV cho tuần mới
+                    leagueData.status = 'setup'; 
+                    saveData();
+                    updateUI();
+                }
+            });
+            
+            document.getElementById('add-champion-btn').addEventListener('click', () => {
+                const selectedId = document.getElementById('champion-select').value;
+                const week = prompt("Nhập tuần lễ trao giải (ví dụ: tuần vừa kết thúc):", leagueData.currentWeek);
+                if (!selectedId) { alert("Không có HLV nào để chọn!"); return; }
+                if (week) {
+                    const weekNum = parseInt(week);
+                    if (!leagueData.champions.find(c => c.week === weekNum)) {
+                        leagueData.champions.push({ week: weekNum, playerId: selectedId });
+                        saveData();
+                        renderHallOfFame();
+                    } else { alert('Tuần này đã có nhà vô địch rồi!'); }
+                }
+            });
+            
+            document.getElementById('reset-all-btn').addEventListener('click', () => {
+                if (confirm('!!! CẢNH BÁO !!!\nBạn có chắc muốn XÓA TOÀN BỘ lịch sử giải đấu, HLV, và mọi thứ không? Hành động này sẽ reset mọi thứ về trạng thái "Cài đặt".')) {
+                    leagueData = JSON.parse(JSON.stringify(defaultData)); // Reset về MẶC ĐỊNH (có sẵn 7 HLV)
+                    saveData();
+                    updateUI();
+                }
+            });
+        }
+
+        function updateScore(homeId, awayId, homeScore, awayScore) {
+            const hs = (homeScore === '') ? undefined : parseInt(homeScore);
+            const as = (awayScore === '') ? undefined : parseInt(awayScore);
+            const week = leagueData.currentWeek;
+            let match = leagueData.allMatches.find(m => m.week === week && m.type === 'group' && m.homeId === homeId && m.awayId === awayId);
+            if (match) { match.homeScore = hs; match.awayScore = as; }
+            else { leagueData.allMatches.push({ week: week, type: 'group', homeId: homeId, awayId: awayId, homeScore: hs, awayScore: as }); }
+            saveData();
+            renderStandings(); renderPlayoffs(); renderH2H();
+        }
+        
+        function updatePlayoffScore(matchId, homeScore, awayScore) {
+            const hs = (homeScore === '') ? undefined : parseInt(homeScore);
+            const as = (awayScore === '') ? undefined : parseInt(awayScore);
+            const week = leagueData.currentWeek;
+            let match = findOrCreatePlayoffMatch(matchId);
+            match.homeScore = hs; match.awayScore = as;
+            
+            const standings = calculateStandings(week);
+            const R1_id = standings[0] ? standings[0].id : null;
+            const R2_id = standings[1] ? standings[1].id : null;
+            const R3_id = standings[2] ? standings[2].id : null;
+            const R4_id = standings[3] ? standings[3].id : null;
+            
+            if (matchId === 'sf1') { match.homeId = R1_id; match.awayId = R4_id; }
+            if (matchId === 'sf2') { match.homeId = R2_id; match.awayId = R3_id; }
+            
+            const sf1_res = getPlayoffResult('sf1', R1_id, R4_id);
+            const sf2_res = getPlayoffResult('sf2', R2_id, R3_id);
+            
+            let thirdMatch = findOrCreatePlayoffMatch('third');
+            thirdMatch.homeId = sf1_res.loser; thirdMatch.awayId = sf2_res.loser;
+            
+            let finalMatch = findOrCreatePlayoffMatch('final');
+            finalMatch.homeId = sf1_res.winner; finalMatch.awayId = sf2_res.winner;
+            
+            saveData();
+            renderPlayoffs(); renderH2H();
+        }
+        
+        // --- 7. KHỞI CHẠY ---
+        
+        function updateUI() {
+            // *** Cập nhật logic hiển thị ***
+            if (leagueData.status === 'running') {
+                document.querySelectorAll('.league-content').forEach(el => {
+                    if (el.classList.contains('main-layout') || el.classList.contains('stats-layout')) {
+                        el.style.display = 'grid';
+                    } else {
+                        el.style.display = 'block';
+                    }
+                });
+                document.getElementById('setup-controls').style.display = 'none';
+                document.getElementById('add-player-form').style.display = 'none'; // Ẩn form thêm
+                
+                renderPlayerList();
+                renderSchedule();
+                renderStandings();
+                renderPlayoffs();
+                renderH2H();
+                renderHallOfFame();
+            } else {
+                // Trạng thái 'setup'
+                document.querySelectorAll('.league-content').forEach(el => el.style.display = 'none');
+                document.getElementById('setup-controls').style.display = 'block';
+                document.getElementById('add-player-form').style.display = 'grid'; // Hiện form thêm
+                
+                renderPlayerList(); // Chỉ render HLV
+            }
+        }
+        
+        function initializeApp() {
+            loadData();
+            addEventListeners();
+            updateUI();
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeApp);
+        
+    </script>
+
+</body>
+</html>
